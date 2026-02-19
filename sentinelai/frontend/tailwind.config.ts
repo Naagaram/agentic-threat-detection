@@ -10,26 +10,37 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        bg: "hsl(var(--bg))",
-        card: "hsl(var(--card))",
-        muted: "hsl(var(--muted))",
-        border: "hsl(var(--border))",
-        fg: "hsl(var(--fg))",
-        low: "#8b949e",
-        medium: "#f7d154",
-        high: "#ff9f43",
-        critical: "#ff4d4f",
-        accent: "#14b8a6",
-      },
-      boxShadow: {
-        glass: "0 10px 35px rgba(2, 8, 23, 0.45)",
+        bg:       "hsl(var(--bg))",
+        surface:  "hsl(var(--surface))",
+        surface2: "hsl(var(--surface2))",
+        border:   "hsl(var(--border))",
+        "border-bright": "hsl(var(--border-bright))",
+        fg:       "hsl(var(--fg))",
+        secondary:"hsl(var(--secondary))",
+        muted:    "hsl(var(--muted))",
+        accent:   "#f59e0b",
+        "accent-dim": "#78490a",
+        low:      "#52525b",
+        medium:   "#ca8a04",
+        high:     "#ea580c",
+        critical: "#e11d48",
       },
       fontFamily: {
-        sans: ["'Space Grotesk'", "system-ui", "sans-serif"],
-        mono: ["'JetBrains Mono'", "ui-monospace", "monospace"],
+        sans: ["'Barlow Condensed'", "system-ui", "sans-serif"],
+        mono: ["'IBM Plex Mono'", "ui-monospace", "monospace"],
+      },
+      fontSize: {
+        "2xs": ["0.65rem", { lineHeight: "1rem" }],
+      },
+      boxShadow: {
+        card:    "0 1px 3px rgba(0,0,0,0.6)",
+        "amber-glow": "0 0 12px rgba(245,158,11,0.25)",
       },
       backgroundImage: {
-        grid: "radial-gradient(circle at 1px 1px, rgba(148,163,184,0.14) 1px, transparent 0)",
+        "dot-grid":
+          "radial-gradient(circle at 1px 1px, rgba(100,100,160,0.12) 1px, transparent 0)",
+        "scan-line":
+          "repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px)",
       },
     },
   },

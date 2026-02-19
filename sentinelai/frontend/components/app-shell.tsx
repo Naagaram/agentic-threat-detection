@@ -2,18 +2,37 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Shield, Siren } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { ThemeToggle } from "./theme-toggle";
-import { Button, Card } from "./ui";
+import { Button, StatusDot } from "./ui";
+import { api } from "@/lib/api";
 
-const links = [
-  { href: "/", label: "Dashboard" },
-  { href: "/alerts", label: "Alerts" },
-  { href: "/agents", label: "Agent Timeline" },
-  { href: "/rules", label: "Rule Engine" },
-];
+const NAV = [
+  { href: "/",        label: "Dashboard" },
+  { href: "/alerts",  label: "Alerts"    },
+  { href: "/agents",  label: "Agents"    },
+  { href: "/rules",   label: "Rules"     },
+] as const;
+
+function CriticalBanner({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <div className="border-b border-critical/40 bg-critical/10 px-6 py-2 flex items-center justify-between">
+      <div className="flex items-center gap-2">
+        <span className="w-2 h-2 bg-critical amber-pulse" />
+        <span className="font-sans font-600 text-xs uppercase tracking-widest text-critical">
+          {count} critical alert{count !== 1 ? "s" : ""} active
+        </span>
+      </div>
+      <Link
+        href="/alerts"
+        className="font-sans text-2xs uppercase tracking-widest text-critical hover:underline"
+      >
+        View →
+      </Link>
+    </div>
+  );
+}
 
 export function AppShell({
   children,
@@ -27,63 +46,79 @@ export function AppShell({
   const pathname = usePathname();
 
   return (
-    <div className="grid-overlay min-h-screen">
-      <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-8">
-        <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="rounded-2xl border border-accent/30 bg-accent/10 p-2">
-              <Shield className="h-5 w-5 text-accent" />
-            </div>
-            <div>
-              <p className="text-xs uppercase tracking-[0.18em] text-slate-400">SentinelAI</p>
-              <h1 className="text-xl font-semibold">Agentic Threat Detection Platform</h1>
-            </div>
+    <div className="min-h-screen flex flex-col">
+      {/* ── Top bar ─────────────────────────────────────────────── */}
+      <header className="border-b border-border bg-surface sticky top-0 z-40">
+        <div className="max-w-screen-xl mx-auto px-6 h-12 flex items-center justify-between gap-6">
+          {/* Wordmark */}
+          <div className="flex items-center gap-3 shrink-0">
+            <StatusDot active />
+            <span className="font-sans font-700 text-base uppercase tracking-[0.2em] text-fg">
+              Sentinel<span className="text-accent">//</span>AI
+            </span>
           </div>
-          <div className="flex items-center gap-2">
-            {onSimulate ? (
-              <Button variant="danger" size="sm" onClick={onSimulate}>
-                Simulate Attack
+
+          {/* Nav */}
+          <nav className="flex items-center gap-0 flex-1">
+            {NAV.map(({ href, label }) => {
+              const active = pathname === href;
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  className={cn(
+                    "h-12 px-4 flex items-center",
+                    "font-sans font-600 text-xs uppercase tracking-widest",
+                    "border-b-2 transition-colors",
+                    active
+                      ? "border-accent text-fg"
+                      : "border-transparent text-secondary hover:text-fg hover:border-border-bright",
+                  )}
+                >
+                  {label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Actions */}
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="hidden sm:flex items-center gap-1.5 font-mono text-2xs text-muted">
+              <StatusDot active />
+              MONITORING
+            </span>
+            {onSimulate && (
+              <Button
+                variant="danger-outline"
+                size="xs"
+                onClick={onSimulate}
+              >
+                ⚠ Simulate Attack
               </Button>
-            ) : null}
-            <ThemeToggle />
+            )}
           </div>
-        </header>
+        </div>
 
-        {criticalCount > 0 ? (
-          <Card className="sticky top-3 z-30 mb-4 border-critical/35 bg-critical/10 p-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-critical">
-                <span className="relative flex h-3 w-3">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-critical opacity-65" />
-                  <span className="relative inline-flex h-3 w-3 rounded-full bg-critical" />
-                </span>
-                <Siren className="h-4 w-4" />
-                <span className="text-sm font-semibold">{criticalCount} active critical alert(s)</span>
-              </div>
-              <Link href="/alerts" className="text-sm text-critical underline-offset-4 hover:underline">
-                View alerts
-              </Link>
-            </div>
-          </Card>
-        ) : null}
+        {/* Critical banner sits below the nav bar */}
+        <CriticalBanner count={criticalCount} />
+      </header>
 
-        <nav className="mb-6 flex flex-wrap gap-2">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={cn(
-                "rounded-xl px-3 py-2 text-sm transition",
-                pathname === link.href ? "bg-accent text-slate-900" : "bg-muted/60 text-fg hover:bg-muted",
-              )}
-            >
-              {link.label}
-            </Link>
-          ))}
-        </nav>
+      {/* ── Page content ────────────────────────────────────────── */}
+      <main className="flex-1 max-w-screen-xl mx-auto w-full px-6 py-6">
+        {children}
+      </main>
 
-        <main>{children}</main>
-      </div>
+      {/* ── Footer ──────────────────────────────────────────────── */}
+      <footer className="border-t border-border px-6 py-3">
+        <div className="max-w-screen-xl mx-auto flex items-center justify-between">
+          <span className="font-mono text-2xs text-muted uppercase tracking-widest">
+            SentinelAI — Agentic Threat Detection
+          </span>
+          <span className="font-mono text-2xs text-muted">
+            {new Date().getFullYear()}
+          </span>
+        </div>
+      </footer>
     </div>
   );
 }

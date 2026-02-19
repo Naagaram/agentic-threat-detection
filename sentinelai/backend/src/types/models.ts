@@ -6,27 +6,43 @@ export type EventType =
   | "package_install"
   | "secret_access";
 
+export const EVENT_TYPES: readonly EventType[] = [
+  "file_read",
+  "file_write",
+  "command",
+  "network",
+  "package_install",
+  "secret_access",
+] as const;
+
 export interface AgentEvent {
   id: string;
   agentId: string;
   timestamp: string;
   type: EventType;
-  metadata: Record<string, unknown>;
+  metadata: Readonly<Record<string, unknown>>;
   riskScore: number;
 }
 
 export type Severity = "low" | "medium" | "high" | "critical";
 
+export const SEVERITIES: readonly Severity[] = [
+  "low",
+  "medium",
+  "high",
+  "critical",
+] as const;
+
 export interface ThreatAlert {
-  id: string;
-  agentId: string;
-  severity: Severity;
-  title: string;
-  description: string;
-  chainEvents: string[];
-  ruleId: string;
-  mitigation: string;
-  createdAt: string;
+  readonly id: string;
+  readonly agentId: string;
+  readonly severity: Severity;
+  readonly title: string;
+  readonly description: string;
+  readonly chainEvents: readonly string[];
+  readonly ruleId: string;
+  readonly mitigation: string;
+  readonly createdAt: string;
 }
 
 export interface RuleDefinition {
@@ -38,22 +54,22 @@ export interface RuleDefinition {
 }
 
 export interface RuleContext {
-  event: AgentEvent;
-  recentAgentEvents: AgentEvent[];
-  allEvents: AgentEvent[];
-  now: Date;
-  rules: RuleDefinition[];
+  readonly event: AgentEvent;
+  readonly recentAgentEvents: readonly AgentEvent[];
+  readonly allEvents: readonly AgentEvent[];
+  readonly now: Date;
+  readonly rules: readonly RuleDefinition[];
 }
 
 export interface RuleTrigger {
-  title: string;
-  description: string;
-  severity: Severity;
-  chainEvents: string[];
-  mitigation: string;
+  readonly title: string;
+  readonly description: string;
+  readonly severity: Severity;
+  readonly chainEvents: readonly string[];
+  readonly mitigation: string;
 }
 
 export interface DetectionRule {
-  id: string;
-  evaluate: (ctx: RuleContext) => RuleTrigger[];
+  readonly id: string;
+  evaluate(ctx: RuleContext): RuleTrigger[];
 }

@@ -1,57 +1,45 @@
 import { MemoryStore } from "../store/memoryStore.js";
-import { AgentEvent, DetectionRule, ThreatAlert } from "../types/models.js";
+import { AgentEvent, EventType, ThreatAlert } from "../types/models.js";
 import { makeId } from "../utils/id.js";
-import { dangerousCommandRule } from "../rules/dangerousCommandRule.js";
-import { exfiltrationChainRule } from "../rules/exfiltrationChainRule.js";
-import { promptInjectionRule } from "../rules/promptInjectionRule.js";
-import { sensitiveFileAccessRule } from "../rules/sensitiveFileAccessRule.js";
-import { suspiciousPackageInstallRule } from "../rules/suspiciousPackageInstallRule.js";
-import { customRegexRule } from "../rules/customRegexRule.js";
+import { ruleRegistry } from "./ruleRegistry.js";
+import { config } from "../config/index.js";
 
-const rules: DetectionRule[] = [
-  sensitiveFileAccessRule,
-  suspiciousPackageInstallRule,
-  dangerousCommandRule,
-  promptInjectionRule,
-  exfiltrationChainRule,
-  customRegexRule,
-];
-
-const severityOrder = {
+const SEVERITY_SCORES = {
   low: 10,
   medium: 30,
   high: 60,
   critical: 90,
 } as const;
 
-export const computeEventRisk = (event: AgentEvent): number => {
-  switch (event.type) {
-    case "file_read":
-      return 20;
-    case "file_write":
-      return 25;
-    case "command":
-      return 45;
-    case "network":
-      return 40;
-    case "package_install":
-      return 35;
-    case "secret_access":
-      return 60;
-    default:
-      return 10;
-  }
+const BASE_RISK_BY_TYPE: Record<EventType, number> = {
+  file_read: 20,
+  file_write: 25,
+  command: 45,
+  network: 40,
+  package_install: 35,
+  secret_access: 60,
 };
+
+export const computeEventRisk = (event: AgentEvent): number =>
+  BASE_RISK_BY_TYPE[event.type] ?? 10;
 
 export class DetectionEngine {
   constructor(private readonly store: MemoryStore) {}
 
+  /**
+   * Run all enabled rules against an event.
+   * Called BEFORE the event is stored so recentAgentEvents reflects only
+   * prior history — which is the correct semantic for chain detection.
+   */
   processEvent(event: AgentEvent): ThreatAlert[] {
+    const recentAgentEvents = this.store.getRecentAgentEvents(
+      event.agentId,
+      300,
+    );
     const createdAlerts: ThreatAlert[] = [];
-    const recentAgentEvents = this.store.getRecentAgentEvents(event.agentId, 300);
 
-    for (const rule of rules) {
-      const ruleConfig = this.store.rules.find((r) => r.id === rule.id);
+    for (const rule of ruleRegistry.getAll()) {
+      const ruleConfig = this.store.findRule(rule.id);
       if (ruleConfig && !ruleConfig.enabled) continue;
 
       const triggers = rule.evaluate({
@@ -63,8 +51,11 @@ export class DetectionEngine {
       });
 
       for (const trigger of triggers) {
-        const weight = this.store.rules.find((r) => r.id === rule.id)?.weight ?? 20;
-        const escalation = Math.min(100, severityOrder[trigger.severity] + Math.floor(weight / 2));
+        const weight = ruleConfig?.weight ?? config.rules.defaultWeight;
+        const escalation = Math.min(
+          100,
+          SEVERITY_SCORES[trigger.severity] + Math.floor(weight / 2),
+        );
 
         const alert: ThreatAlert = {
           id: makeId("alert"),
@@ -78,7 +69,9 @@ export class DetectionEngine {
           createdAt: new Date().toISOString(),
         };
 
+        // Escalate the event's risk score in-place before it's stored
         event.riskScore = Math.max(event.riskScore, escalation);
+
         this.store.addAlert(alert);
         createdAlerts.push(alert);
       }

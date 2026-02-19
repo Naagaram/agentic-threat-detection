@@ -1,43 +1,104 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Oswald:wght@400;500;600&family=Source+Code+Pro:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* ── CSS Variables ──────────────────────────────────────────── */
 :root {
-  --bg: 220 14% 96%;
-  --card: 220 18% 99%;
-  --muted: 220 12% 92%;
-  --border: 220 11% 82%;
-  --fg: 224 20% 10%;
+  --cream:        #f5f0e8;
+  --cream-dark:   #ede6d8;
+  --white:        #ffffff;
+  --ink:          #120f0a;
+  --ink-light:    #3d3830;
+  --warm-gray:    #7a7060;
+  --rule:         #d8cfc2;
+  --rule-dark:    #bfb5a5;
+  --red:          #c41c1c;
+  --red-dim:      #f0dada;
+  --medium:       #b45309;
+  --high:         #b83a0a;
+  --low:          #7a7060;
 }
 
-.dark {
-  --bg: 223 28% 7%;
-  --card: 221 27% 11%;
-  --muted: 221 20% 16%;
-  --border: 217 20% 20%;
-  --fg: 210 40% 98%;
-}
+/* ── Base ───────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
 
-* {
-  @apply border-border;
-}
+html { -webkit-font-smoothing: antialiased; }
 
 body {
-  @apply bg-bg text-fg font-sans antialiased;
-  background-image:
-    radial-gradient(circle at 15% 15%, rgba(20, 184, 166, 0.08), transparent 38%),
-    radial-gradient(circle at 85% 10%, rgba(255, 77, 79, 0.08), transparent 35%),
-    radial-gradient(circle at 50% 100%, rgba(100, 116, 139, 0.14), transparent 45%);
+  font-family: 'Source Code Pro', ui-monospace, monospace;
+  background-color: var(--cream);
+  color: var(--ink);
+  /* Subtle paper noise via SVG data URI */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
 }
 
-.grid-overlay {
-  background-size: 24px 24px;
-  background-image: theme('backgroundImage.grid');
+/* ── Typography helpers ─────────────────────────────────────── */
+.serif       { font-family: 'DM Serif Display', Georgia, serif; }
+.sans-label  { font-family: 'Oswald', 'Arial Narrow', sans-serif; }
+.mono        { font-family: 'Source Code Pro', ui-monospace, monospace; }
+
+.dept-label {
+  font-family: 'Oswald', sans-serif;
+  font-weight: 500;
+  font-size: 0.65rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--warm-gray);
 }
 
-.glass {
-  backdrop-filter: blur(12px);
-  background: linear-gradient(145deg, rgba(15, 23, 42, 0.46), rgba(15, 23, 42, 0.2));
+.rule-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
 }
+.rule-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+}
+
+/* ── Scrollbar ──────────────────────────────────────────────── */
+::-webkit-scrollbar       { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--rule-dark); }
+::-webkit-scrollbar-thumb:hover { background: var(--warm-gray); }
+
+/* ── Animations ─────────────────────────────────────────────── */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0);   }
+}
+.fade-up { animation: fade-up 0.4s ease-out forwards; opacity: 0; }
+
+@keyframes red-flash {
+  0%   { background-color: #f8d0d0; }
+  100% { background-color: transparent; }
+}
+.red-flash { animation: red-flash 1.4s ease-out forwards; }
+
+@keyframes slide-right {
+  from { opacity: 0; transform: translateX(-8px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+.slide-right { animation: slide-right 0.2s ease-out forwards; }
+
+/* Staggered fade-up delays */
+.delay-1 { animation-delay: 0.05s; }
+.delay-2 { animation-delay: 0.1s; }
+.delay-3 { animation-delay: 0.15s; }
+.delay-4 { animation-delay: 0.2s; }
+.delay-5 { animation-delay: 0.28s; }
+.delay-6 { animation-delay: 0.36s; }
+
+/* ── Focus ──────────────────────────────────────────────────── */
+*:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+/* ── Range ──────────────────────────────────────────────────── */
+input[type="range"] { accent-color: var(--red); }
