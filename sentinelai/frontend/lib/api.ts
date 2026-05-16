@@ -1,4 +1,4 @@
-import { AgentEvent, RuleDefinition, ThreatAlert } from "./types";
+import { AgentEvent, AgentPosture, RuleDefinition, ThreatAlert } from "./types";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:4000";
 const WS_BASE = process.env.NEXT_PUBLIC_WS_URL ?? "ws://localhost:4000";
@@ -23,6 +23,7 @@ export const api = {
     byType: Record<string, number>;
     threatsOverTime: Array<{ label: string; threats: number }>;
     riskTrend: Array<{ point: string; risk: number }>;
+    agentPosture: AgentPosture[];
   }>("/metrics"),
   getEvents: (params?: { q?: string; type?: string }) => {
     const query = new URLSearchParams();

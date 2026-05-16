@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { Plus, ShieldCheck } from "lucide-react";
 import { AppShell } from "./app-shell";
 import { Button, Card, Input, SectionLabel } from "./ui";
 import { api } from "@/lib/api";
@@ -34,6 +35,7 @@ export function RulesClient() {
   const [pattern, setPattern] = useState("");
   const [weight, setWeight] = useState(20);
   const [saving, setSaving] = useState<string | null>(null);
+  const [regexError, setRegexError] = useState<string | null>(null);
 
   const load = async () => {
     const [r, a] = await Promise.all([api.getRules(), api.getAlerts()]);
@@ -72,6 +74,13 @@ export function RulesClient() {
   const addCustom = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !pattern.trim()) return;
+    try {
+      new RegExp(pattern);
+      setRegexError(null);
+    } catch {
+      setRegexError("Invalid regex pattern");
+      return;
+    }
     await api.addCustomRule({ name, pattern, weight });
     setName(""); setPattern(""); setWeight(20);
     await load();
@@ -80,9 +89,29 @@ export function RulesClient() {
   // Separate built-in vs custom rules
   const builtIn = rules.filter((r) => !r.id.startsWith("custom:"));
   const custom   = rules.filter((r) =>  r.id.startsWith("custom:"));
+  const enabledCount = rules.filter((r) => r.enabled).length;
+  const avgWeight =
+    rules.length === 0
+      ? 0
+      : Math.round(rules.reduce((sum, rule) => sum + rule.weight, 0) / rules.length);
 
   return (
     <AppShell criticalCount={criticalCount} onSimulate={() => void api.simulateAttack()}>
+      <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+        <Card className="p-4">
+          <span className="label text-2xs">Enabled Rules</span>
+          <p className="display-num mt-1 text-3xl">{enabledCount}/{rules.length}</p>
+        </Card>
+        <Card className="p-4">
+          <span className="label text-2xs">Average Weight</span>
+          <p className="display-num mt-1 text-3xl">{avgWeight}</p>
+        </Card>
+        <Card className="p-4">
+          <span className="label text-2xs">Custom Rules</span>
+          <p className="display-num mt-1 text-3xl">{custom.length}</p>
+        </Card>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-4">
 
         {/* ── Rules list ───────────────────────────────────────── */}
@@ -154,10 +183,6 @@ export function RulesClient() {
         <div>
           <SectionLabel>Add Custom Rule</SectionLabel>
           <Card accent className="p-4">
-            <p className="font-mono text-xs text-secondary mb-4 leading-relaxed">
-              Define a regex pattern that will be matched against
-              all event metadata in real-time.
-            </p>
             <form className="flex flex-col gap-3" onSubmit={addCustom}>
               <div>
                 <label className="label text-2xs block mb-1">Rule Name</label>
@@ -175,6 +200,9 @@ export function RulesClient() {
                   placeholder="e.g. AKIA[0-9A-Z]{16}"
                   className="font-mono"
                 />
+                {regexError && (
+                  <p className="mt-1 font-mono text-2xs text-critical">{regexError}</p>
+                )}
               </div>
               <div>
                 <label className="label text-2xs block mb-1">
@@ -188,7 +216,8 @@ export function RulesClient() {
                 />
               </div>
               <Button type="submit" variant="outline" className="w-full mt-1">
-                + Add Rule
+                <Plus className="mr-1.5 h-3.5 w-3.5" />
+                Add Rule
               </Button>
             </form>
           </Card>
@@ -200,11 +229,8 @@ export function RulesClient() {
               <div className="space-y-1.5">
                 {custom.map((r) => (
                   <div key={r.id} className="flex items-center gap-2 font-mono text-xs text-secondary">
-                    <span
-                      className={cn(
-                        "w-1.5 h-1.5 shrink-0",
-                        r.enabled ? "bg-accent" : "bg-muted",
-                      )}
+                    <ShieldCheck
+                      className={cn("h-3.5 w-3.5 shrink-0", r.enabled ? "text-accent" : "text-muted")}
                     />
                     {r.name}
                   </div>

@@ -36,3 +36,12 @@ export interface RuleDefinition {
   enabled: boolean;
   weight: number;
 }
+
+export interface AgentPosture {
+  agentId: string;
+  riskScore: number;
+  events: number;
+  alerts: number;
+  criticalAlerts: number;
+  lastSeen: string | null;
+}

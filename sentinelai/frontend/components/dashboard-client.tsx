@@ -8,13 +8,15 @@ import { LiveFeed } from "./live-feed";
 import { SeverityBadge } from "./severity-badge";
 import { Card, MetricCard, SectionLabel } from "./ui";
 import { api } from "@/lib/api";
-import { AgentEvent, ThreatAlert } from "@/lib/types";
+import { AgentEvent, AgentPosture, ThreatAlert } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 interface Metrics {
   totals: { totalAgents: number; activeSessions: number; alertsToday: number; criticalAlerts: number };
   byType: Record<string, number>;
   threatsOverTime: Array<{ label: string; threats: number }>;
   riskTrend: Array<{ point: string; risk: number }>;
+  agentPosture: AgentPosture[];
 }
 
 const DEFAULT_METRICS: Metrics = {
@@ -22,12 +24,28 @@ const DEFAULT_METRICS: Metrics = {
   byType: {},
   threatsOverTime: [],
   riskTrend: [],
+  agentPosture: [],
 };
+
+function RiskMeter({ value }: { value: number }) {
+  const tone =
+    value >= 80 ? "bg-critical" : value >= 55 ? "bg-high" : value >= 30 ? "bg-medium" : "bg-low";
+
+  return (
+    <div className="flex items-center gap-2">
+      <div className="h-1.5 flex-1 bg-surface2">
+        <div className={cn("h-full transition-all", tone)} style={{ width: `${value}%` }} />
+      </div>
+      <span className="w-8 text-right font-mono text-2xs tabular-nums text-secondary">{value}</span>
+    </div>
+  );
+}
 
 export function DashboardClient() {
   const [metrics, setMetrics] = useState<Metrics>(DEFAULT_METRICS);
   const [events, setEvents] = useState<AgentEvent[]>([]);
   const [alerts, setAlerts] = useState<ThreatAlert[]>([]);
+  const [connectionState, setConnectionState] = useState<"connected" | "connecting" | "disconnected">("connecting");
 
   useEffect(() => {
     const boot = async () => {
@@ -43,6 +61,9 @@ export function DashboardClient() {
     void boot();
 
     const ws = new WebSocket(api.wsUrl);
+    ws.onopen = () => setConnectionState("connected");
+    ws.onclose = () => setConnectionState("disconnected");
+    ws.onerror = () => setConnectionState("disconnected");
     ws.onmessage = (msg) => {
       const payload = JSON.parse(msg.data);
       if (payload.type === "event")
@@ -68,7 +89,12 @@ export function DashboardClient() {
   return (
     <AppShell
       criticalCount={criticalCount}
-      onSimulate={() => void api.simulateAttack()}
+      connectionState={connectionState}
+      onSimulate={() => {
+        void api.simulateAttack().then(async () => {
+          setMetrics(await api.getMetrics());
+        });
+      }}
     >
       {/* ── Metrics row ─────────────────────────────────────────── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
@@ -91,8 +117,42 @@ export function DashboardClient() {
       </div>
 
       {/* ── Bottom row ──────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-3">
+      <div className="grid grid-cols-1 lg:grid-cols-[1.45fr_0.9fr_0.9fr] gap-3">
         <LiveFeed events={events.slice(0, 40)} />
+
+        <Card style={{ height: 440 }} className="flex flex-col">
+          <div className="p-4 border-b border-border">
+            <SectionLabel className="mb-0">Agent Posture</SectionLabel>
+          </div>
+          <div className="flex-1 overflow-y-auto divide-y divide-border/50">
+            {metrics.agentPosture.map((agent) => (
+              <Link
+                key={agent.agentId}
+                href="/agents"
+                className="block px-4 py-3 transition-colors hover:bg-surface2"
+              >
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <span className="font-sans text-xs font-600 uppercase tracking-widest text-fg">
+                    {agent.agentId}
+                  </span>
+                  <span
+                    className={cn(
+                      "font-mono text-2xs tabular-nums",
+                      agent.criticalAlerts > 0 ? "text-critical" : "text-muted",
+                    )}
+                  >
+                    {agent.criticalAlerts} critical
+                  </span>
+                </div>
+                <RiskMeter value={agent.riskScore} />
+                <div className="mt-2 flex justify-between font-mono text-2xs text-muted">
+                  <span>{agent.events} events</span>
+                  <span>{agent.alerts} alerts</span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </Card>
 
         {/* Top alerts */}
         <Card style={{ height: 440 }} className="flex flex-col">

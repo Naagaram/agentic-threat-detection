@@ -6,11 +6,14 @@ import { AppShell } from "./app-shell";
 import { SeverityBadge, SeverityDot } from "./severity-badge";
 import { Button, Card, Input, SectionLabel } from "./ui";
 import { api } from "@/lib/api";
-import { ThreatAlert } from "@/lib/types";
+import { Severity, ThreatAlert } from "@/lib/types";
+
+const SEVERITIES: Array<Severity | "all"> = ["all", "critical", "high", "medium", "low"];
 
 export function AlertsClient() {
   const [alerts, setAlerts] = useState<ThreatAlert[]>([]);
   const [query, setQuery] = useState("");
+  const [severity, setSeverity] = useState<Severity | "all">("all");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const newIds = useRef<Set<string>>(new Set());
 
@@ -37,12 +40,27 @@ export function AlertsClient() {
   );
 
   const filtered = useMemo(() => {
-    if (!query.trim()) return alerts;
+    const severityFiltered =
+      severity === "all" ? alerts : alerts.filter((a) => a.severity === severity);
+    if (!query.trim()) return severityFiltered;
     const q = query.toLowerCase();
-    return alerts.filter((a) =>
+    return severityFiltered.filter((a) =>
       `${a.agentId} ${a.title} ${a.description} ${a.ruleId}`.toLowerCase().includes(q),
     );
-  }, [alerts, query]);
+  }, [alerts, query, severity]);
+
+  const counts = useMemo(
+    () =>
+      alerts.reduce<Record<string, number>>(
+        (acc, alert) => {
+          acc.all += 1;
+          acc[alert.severity] = (acc[alert.severity] ?? 0) + 1;
+          return acc;
+        },
+        { all: 0, critical: 0, high: 0, medium: 0, low: 0 },
+      ),
+    [alerts],
+  );
 
   const toggle = (id: string) =>
     setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -50,11 +68,27 @@ export function AlertsClient() {
   return (
     <AppShell criticalCount={criticalCount} onSimulate={() => void api.simulateAttack()}>
       {/* Toolbar */}
-      <div className="flex flex-col sm:flex-row gap-3 mb-4">
+      <div className="flex flex-col gap-3 mb-4">
+        <div className="flex flex-wrap gap-2">
+          {SEVERITIES.map((item) => (
+            <button
+              key={item}
+              onClick={() => setSeverity(item)}
+              className={`border px-3 py-1 font-sans text-2xs font-600 uppercase tracking-widest transition-colors ${
+                severity === item
+                  ? "border-accent bg-accent text-black"
+                  : "border-border bg-surface text-secondary hover:border-border-bright hover:text-fg"
+              }`}
+            >
+              {item} {counts[item] ?? 0}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-col sm:flex-row gap-3">
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Filter by agent, rule, description…"
+          placeholder="Filter by agent, rule, description..."
           className="sm:max-w-sm"
         />
         <Button asChild variant="secondary" size="sm" className="shrink-0">
@@ -66,6 +100,7 @@ export function AlertsClient() {
         <span className="self-center font-mono text-2xs text-muted ml-auto">
           {filtered.length} alert{filtered.length !== 1 ? "s" : ""}
         </span>
+        </div>
       </div>
 
       <Card>
